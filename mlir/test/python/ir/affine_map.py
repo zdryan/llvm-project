@@ -142,6 +142,27 @@ def testAffineMapProperties():
         # CHECK: False
         print(map3.is_projected_permutation)
 
+        identity = AffineMap.get_identity(3)
+        minor_identity = AffineMap.get_minor_identity(3, 2)
+        empty = AffineMap.get_empty()
+        constant = AffineMap.get_constant(42)
+        # CHECK: True
+        print(identity.is_identity)
+        # CHECK: False
+        print(map2.is_identity)
+        # CHECK: True
+        print(minor_identity.is_minor_identity)
+        # CHECK: False
+        print(map1.is_minor_identity)
+        # CHECK: True
+        print(empty.is_empty)
+        # CHECK: False
+        print(identity.is_empty)
+        # CHECK: True
+        print(constant.is_single_constant)
+        # CHECK: False
+        print(identity.is_single_constant)
+
 
 # CHECK-LABEL: TEST: testAffineMapExprs
 @run

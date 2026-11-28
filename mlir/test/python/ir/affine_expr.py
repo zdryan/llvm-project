@@ -426,6 +426,34 @@ def testAffineExprSimplify():
         assert expr == AffineExpr.simplify_affine_expr(expr, 1, 1)
 
 
+# CHECK-LABEL: TEST: testAffineExprProperties
+@run
+def testAffineExprProperties():
+    with Context():
+        d0 = AffineDimExpr.get(0)
+        d1 = AffineDimExpr.get(1)
+        s0 = AffineSymbolExpr.get(0)
+
+        assert (s0 * 4).is_symbolic_or_constant
+        assert not (d0 + s0).is_symbolic_or_constant
+
+        assert (d0 * 4 + d1).is_pure_affine
+        assert not (d0 * s0).is_pure_affine
+
+        expr = d0 * 4 + d1 * 6
+        assert expr.largest_known_divisor == 2
+        assert expr.is_multiple_of(2)
+        assert not expr.is_multiple_of(4)
+        try:
+            expr.is_multiple_of(0)
+        except ValueError as e:
+            # CHECK: factor must be positive
+            print(e)
+
+        assert expr.is_function_of_dim(1)
+        assert not expr.is_function_of_dim(2)
+
+
 # CHECK-LABEL: TEST: testAffineExprDowncast
 @run
 def testAffineExprDowncast():

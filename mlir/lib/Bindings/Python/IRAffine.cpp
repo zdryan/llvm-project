@@ -624,6 +624,43 @@ void populateIRAffine(nb::module_ &m) {
                 mlirAffineExprShiftSymbols(self, numSymbols, shift, offset));
           },
           nb::arg("num_symbols"), nb::arg("shift"), nb::arg("offset") = 0)
+      .def_prop_ro(
+          "is_symbolic_or_constant",
+          [](PyAffineExpr &self) {
+            return mlirAffineExprIsSymbolicOrConstant(self);
+          },
+          "Returns whether the expression is made out of only symbols and "
+          "constants.")
+      .def_prop_ro(
+          "is_pure_affine",
+          [](PyAffineExpr &self) { return mlirAffineExprIsPureAffine(self); },
+          "Returns whether the expression is pure affine, i.e., "
+          "multiplication, floordiv, ceildiv, and modulo are only with "
+          "constants.")
+      .def_prop_ro(
+          "largest_known_divisor",
+          [](PyAffineExpr &self) {
+            return mlirAffineExprGetLargestKnownDivisor(self);
+          },
+          "Returns the greatest known integral divisor of the expression.")
+      .def(
+          "is_multiple_of",
+          [](PyAffineExpr &self, int64_t factor) {
+            if (factor <= 0)
+              throw nb::value_error("factor must be positive");
+            return mlirAffineExprIsMultipleOf(self, factor);
+          },
+          nb::arg("factor"),
+          "Returns whether the expression is known to be a multiple of the "
+          "given factor.")
+      .def(
+          "is_function_of_dim",
+          [](PyAffineExpr &self, intptr_t position) {
+            return mlirAffineExprIsFunctionOfDim(self, position);
+          },
+          nb::arg("position"),
+          "Returns whether the expression involves the dimension at the given "
+          "position.")
       .def_static(
           "simplify_affine_expr",
           [](PyAffineExpr &self, uint32_t numDims, uint32_t numSymbols) {
@@ -877,6 +914,22 @@ void populateIRAffine(nb::module_ &m) {
                    [](PyAffineMap &self) {
                      return mlirAffineMapIsProjectedPermutation(self);
                    })
+      .def_prop_ro(
+          "is_identity",
+          [](PyAffineMap &self) { return mlirAffineMapIsIdentity(self); },
+          "Returns whether the map is an identity map.")
+      .def_prop_ro(
+          "is_minor_identity",
+          [](PyAffineMap &self) { return mlirAffineMapIsMinorIdentity(self); },
+          "Returns whether the map is a minor identity map.")
+      .def_prop_ro(
+          "is_empty",
+          [](PyAffineMap &self) { return mlirAffineMapIsEmpty(self); },
+          "Returns whether the map has no dimensions, symbols, or results.")
+      .def_prop_ro(
+          "is_single_constant",
+          [](PyAffineMap &self) { return mlirAffineMapIsSingleConstant(self); },
+          "Returns whether the map has a single constant result.")
       .def_prop_ro(
           "n_dims",
           [](PyAffineMap &self) { return mlirAffineMapGetNumDims(self); })
