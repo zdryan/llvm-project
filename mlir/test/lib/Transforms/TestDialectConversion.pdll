@@ -16,3 +16,15 @@ Pattern => replace op<test.cast> -> (results: TypeRange)
 /// Pass through test.return conversion.
 Pattern => replace op<test.return>(args: ValueRange)
   with op<test.return>(convertValues(args));
+
+/// Replace with an op whose result type is inferred when the rewrite runs.
+/// The inference fails if the operand types differ. The op is created in a
+/// `let` because an op created directly in a `replace` takes the result types
+/// of the replaced op instead.
+Pattern {
+  let root = op<test.op_q>(lhs: Value, rhs: Value);
+  rewrite root with {
+    let newOp = op<test.op_with_infer_type_if>(lhs, rhs);
+    replace root with newOp;
+  };
+}
