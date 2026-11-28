@@ -197,6 +197,27 @@ def testBlockAddArgs():
         op.print(enable_debug_info=True)
 
 
+# CHECK-LABEL: TEST: testBlockInsertArgs
+@run
+def testBlockInsertArgs():
+    with Context() as ctx, Location.unknown(ctx) as loc:
+        ctx.allow_unregistered_dialects = True
+        f32 = F32Type.get()
+        i32 = IntegerType.get_signless(32)
+        op = Operation.create("test", regions=1, loc=Location.unknown())
+        blocks = op.regions[0].blocks
+        blocks.append(f32)
+        arg = blocks[0].insert_argument(0, i32, loc)
+        assert arg.arg_number == 0
+        # CHECK: ^bb0(%{{.+}}: i32 loc(unknown), %{{.+}}: f32 loc(unknown)):
+        op.print(enable_debug_info=True)
+        try:
+            blocks[0].insert_argument(3, i32, loc)
+        except IndexError as e:
+            # CHECK: attempt to insert argument at out of bounds index
+            print(e)
+
+
 # CHECK-LABEL: TEST: testBlockEraseArgs
 @run
 def testBlockEraseArgs():

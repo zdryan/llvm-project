@@ -4726,6 +4726,28 @@ void populateIRCore(nb::module_ &m) {
             Returns:
               The newly added block argument.)")
       .def(
+          "insert_argument",
+          [](PyBlock &self, intptr_t index, const PyType &type,
+             const PyLocation &loc) {
+            if (index < 0 || index > mlirBlockGetNumArguments(self.get()))
+              throw nb::index_error(
+                  "attempt to insert argument at out of bounds index");
+            return PyBlockArgument(
+                self.getParentOperation(),
+                mlirBlockInsertArgument(self.get(), index, type, loc));
+          },
+          "index"_a, "type"_a, "loc"_a,
+          R"(
+            Inserts an argument of the specified type at the specified index.
+
+            Args:
+              index: The index at which to insert the argument.
+              type: The type of the argument to insert.
+              loc: The source location for the argument.
+
+            Returns:
+              The newly inserted block argument.)")
+      .def(
           "erase_argument",
           [](PyBlock &self, unsigned index) {
             return mlirBlockEraseArgument(self.get(), index);
