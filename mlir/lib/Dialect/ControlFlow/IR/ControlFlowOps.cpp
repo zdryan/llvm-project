@@ -710,7 +710,15 @@ LogicalResult SwitchOp::verify() {
   auto caseValues = getCaseValues();
   auto caseDestinations = getCaseDestinations();
 
-  if (!caseValues && caseDestinations.empty())
+  // A missing `case_values` attribute is equivalent to an empty one.
+  int64_t numCaseValues = caseValues ? caseValues->size() : 0;
+  if (numCaseValues != static_cast<int64_t>(caseDestinations.size()))
+    return emitOpError() << "number of case values (" << numCaseValues
+                         << ") should match number of "
+                            "case destinations ("
+                         << caseDestinations.size() << ")";
+
+  if (!caseValues)
     return success();
 
   Type flagType = getFlag().getType();
@@ -720,29 +728,19 @@ LogicalResult SwitchOp::verify() {
                          << ") should match case value type (" << caseValueType
                          << ")";
 
-  if (caseValues &&
-      caseValues->size() != static_cast<int64_t>(caseDestinations.size()))
-    return emitOpError() << "number of case values (" << caseValues->size()
-                         << ") should match number of "
-                            "case destinations ("
-                         << caseDestinations.size() << ")";
-
   // A repeated case value has no single destination, and LLVM IR rejects it.
-  if (caseValues) {
-    llvm::SmallDenseMap<APInt, unsigned> firstCase;
-    for (auto [index, value] :
-         llvm::enumerate(caseValues->getValues<APInt>())) {
-      auto [it, inserted] = firstCase.try_emplace(value, index);
-      if (inserted)
-        continue;
-      std::string asSigned = llvm::toString(value, 10, /*Signed=*/true);
-      std::string asUnsigned = llvm::toString(value, 10, /*Signed=*/false);
-      InFlightDiagnostic diag = emitOpError() << "case value " << asSigned;
-      if (asSigned != asUnsigned)
-        diag << " (unsigned " << asUnsigned << ")";
-      return diag << " is repeated (cases " << it->second << " and " << index
-                  << ")";
-    }
+  llvm::SmallDenseMap<APInt, unsigned> firstCase;
+  for (auto [index, value] : llvm::enumerate(caseValues->getValues<APInt>())) {
+    auto [it, inserted] = firstCase.try_emplace(value, index);
+    if (inserted)
+      continue;
+    std::string asSigned = llvm::toString(value, 10, /*Signed=*/true);
+    std::string asUnsigned = llvm::toString(value, 10, /*Signed=*/false);
+    InFlightDiagnostic diag = emitOpError() << "case value " << asSigned;
+    if (asSigned != asUnsigned)
+      diag << " (unsigned " << asUnsigned << ")";
+    return diag << " is repeated (cases " << it->second << " and " << index
+                << ")";
   }
   return success();
 }
