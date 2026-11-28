@@ -1042,6 +1042,36 @@ def testCreateWithInvalidAttributes():
             print(e)
 
 
+# CHECK-LABEL: TEST: testCreateWithObjectsFromOtherContext
+@run
+def testCreateWithObjectsFromOtherContext():
+    ctx = Context()
+    other_ctx = Context()
+    other_module = Module.create(Location.unknown(other_ctx))
+    with Location.unknown(ctx):
+        try:
+            Operation.create(
+                "builtin.module",
+                results=[IntegerType.get_signless(32, context=other_ctx)],
+            )
+        except ValueError as e:
+            # CHECK: result type must be from the same context as the operation
+            print(e)
+        try:
+            Operation.create(
+                "builtin.module",
+                attributes={"some_key": StringAttr.get("name", context=other_ctx)},
+            )
+        except ValueError as e:
+            # CHECK: Attribute value for the key "some_key" must be from the same context as the operation "builtin.module"
+            print(e)
+        try:
+            Operation.create("builtin.module", successors=[other_module.body])
+        except ValueError as e:
+            # CHECK: successor block must be from the same context as the operation
+            print(e)
+
+
 # CHECK-LABEL: TEST: testOperationName
 @run
 def testOperationName():

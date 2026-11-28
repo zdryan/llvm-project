@@ -1246,13 +1246,18 @@ nb::object PyOperation::create(std::string_view name,
   if (regions < 0)
     throw nb::value_error("number of regions must be >= 0");
 
+  // The operation is created in the context of its location.
+  MlirContext context = location.getContext()->get();
+
   // Unpack/validate results.
   if (results) {
     mlirResults.reserve(results->size());
     for (PyType *result : *results) {
-      // TODO: Verify result type originate from the same context.
       if (!result)
         throw nb::value_error("result type cannot be None");
+      if (!mlirContextEqual(mlirTypeGetContext(*result), context))
+        throw nb::value_error(
+            "result type must be from the same context as the operation");
       mlirResults.push_back(*result);
     }
   }
@@ -1269,10 +1274,9 @@ nb::object PyOperation::create(std::string_view name,
                                name, "\" (", err.what(), ")");
         throw nb::type_error(msg.c_str());
       }
+      MlirAttribute attribute;
       try {
-        auto &attribute = nb::cast<PyAttribute &>(it.second);
-        // TODO: Verify attribute originates from the same context.
-        mlirAttributes.emplace_back(std::move(key), attribute);
+        attribute = nb::cast<PyAttribute &>(it.second);
       } catch (std::exception &err) {
         if (it.second.is_none()) {
           std::string msg = join(
@@ -1285,15 +1289,25 @@ nb::object PyOperation::create(std::string_view name,
                                name, "\" (", err.what(), ")");
         throw nb::type_error(msg.c_str());
       }
+      if (!mlirContextEqual(mlirAttributeGetContext(attribute), context)) {
+        std::string msg = join(
+            "Attribute value for the key \"", key,
+            "\" must be from the same context as the operation \"", name, "\"");
+        throw nb::value_error(msg.c_str());
+      }
+      mlirAttributes.emplace_back(std::move(key), attribute);
     }
   }
   // Unpack/validate successors.
   if (successors) {
     mlirSuccessors.reserve(successors->size());
     for (PyBlock *successor : *successors) {
-      // TODO: Verify successor originate from the same context.
       if (!successor)
         throw nb::value_error("successor block cannot be None");
+      if (!mlirContextEqual(
+              successor->getParentOperation()->getContext()->get(), context))
+        throw nb::value_error(
+            "successor block must be from the same context as the operation");
       mlirSuccessors.push_back(successor->get());
     }
   }
