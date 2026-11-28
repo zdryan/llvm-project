@@ -11,6 +11,11 @@
 // Test without analysis: Insert a copy on every buffer write.
 // RUN: mlir-opt %s -allow-unregistered-dialect -one-shot-bufferize="allow-unknown-ops copy-before-write" -split-input-file | FileCheck %s --check-prefix=CHECK-COPY-BEFORE-WRITE
 
+// Test an invalid value for the unknown type conversion.
+// RUN: not mlir-opt %s -one-shot-bufferize="unknown-type-conversion=infer-layout-map" -split-input-file 2>&1 | FileCheck %s --check-prefix=CHECK-INVALID-OPTION
+
+// CHECK-INVALID-OPTION: error: Invalid option: 'infer-layout-map' is not a valid value for 'unknown-type-conversion'
+
 // CHECK-LABEL: func @no_conflict
 //       CHECK:   memref.alloc
 //       CHECK:   memref.store
